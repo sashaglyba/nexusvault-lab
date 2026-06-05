@@ -1,0 +1,53 @@
+<%- include('../partials/head', { title, user }) %>
+
+<div class="game-play">
+  <a href="/games" class="back-link">← Все игры</a>
+  <div class="game-header">
+    <span class="vuln-id"><%= game.vuln %></span>
+    <h2><%= game.title %></h2>
+    <p><%= game.description %></p>
+  </div>
+
+  <div class="panel game-question">
+    <h3><%= game.question %></h3>
+    <div class="game-options" id="game-options">
+      <% game.options.forEach((opt, i) => { %>
+        <button class="game-option" data-index="<%= i %>">
+          <span class="option-letter"><%= String.fromCharCode(65 + i) %></span>
+          <code><%= opt.text %></code>
+        </button>
+      <% }) %>
+    </div>
+    <div id="game-result" class="hidden"></div>
+  </div>
+</div>
+
+<script>
+  const gameId = '<%= game.id %>';
+  document.querySelectorAll('.game-option').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      document.querySelectorAll('.game-option').forEach(b => b.disabled = true);
+      const res = await fetch(`/games/${gameId}/check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer: btn.dataset.index })
+      });
+      const data = await res.json();
+      const result = document.getElementById('game-result');
+      result.className = data.correct ? 'alert alert-success' : 'alert alert-error';
+      result.textContent = data.explanation;
+      result.classList.remove('hidden');
+      if (data.correct) {
+        btn.classList.add('correct');
+        setTimeout(() => { window.location.href = '/games'; }, 2500);
+      } else {
+        setTimeout(() => {
+          document.querySelectorAll('.game-option').forEach(b => b.disabled = false);
+          result.classList.add('hidden');
+        }, 2000);
+      }
+    });
+  });
+</script>
+
+<%- include('../partials/footer') %>

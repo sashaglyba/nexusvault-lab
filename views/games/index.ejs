@@ -1,0 +1,29 @@
+<%- include('../partials/head', { title, user }) %>
+
+<div class="games-page">
+  <h2>◈ Мини-игры: Исправь уязвимости</h2>
+  <p class="lab-intro">
+    Каждая игра — короткий квест. Прочитай вопрос, выбери правильное исправление,
+    получи badge. Пройди все 10 игр, чтобы освоить защиту.
+  </p>
+
+  <div class="progress-bar-container">
+    <div class="progress-bar" style="width: <%= Math.round((completed.length / games.length) * 100) %>%"></div>
+    <span class="progress-text"><%= completed.length %> / <%= games.length %> пройдено</span>
+  </div>
+
+  <div class="games-grid">
+    <% games.forEach(game => { %>
+      <a href="/games/<%= game.id %>" class="game-card <%= completed.includes(game.id) ? 'completed' : '' %>">
+        <% if (completed.includes(game.id)) { %>
+          <span class="game-badge">✓</span>
+        <% } %>
+        <span class="vuln-id"><%= game.vuln %></span>
+        <h3><%= game.title %></h3>
+        <p><%= game.description %></p>
+      </a>
+    <% }) %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
