@@ -1,0 +1,41 @@
+<%- include('partials/head', { title, user }) %>
+
+<div class="shop-page">
+  <div class="shop-header">
+    <h2>◈ Магазин артефактов</h2>
+    <div class="credits-display">
+      <span class="credits-value"><%= credits %> ₡</span>
+    </div>
+  </div>
+
+  <div class="shop-grid">
+    <% items.forEach(item => { %>
+      <div class="shop-item">
+        <h3><%= item.name %></h3>
+        <p><%= item.description %></p>
+        <div class="shop-item-footer">
+          <span class="price"><%= item.price %> ₡</span>
+          <span class="stock">В наличии: <%= item.stock %></span>
+          <button class="btn btn-sm btn-primary buy-btn" data-id="<%= item.id %>" data-price="<%= item.price %>">
+            Купить
+          </button>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+  <% if (purchases.length > 0) { %>
+    <div class="panel">
+      <h3>Последние покупки</h3>
+      <ul>
+        <% purchases.forEach(p => { %>
+          <li><%= p.item_name %> — <%= p.price_paid %> ₡</li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+</div>
+
+<div id="shop-toast" class="toast hidden"></div>
+
+<%- include('partials/footer') %>

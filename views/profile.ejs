@@ -1,0 +1,34 @@
+<%- include('partials/head', { title, user: currentUser }) %>
+
+<div class="profile-page">
+  <div class="profile-header">
+    <div class="avatar-placeholder"><%= profileUser.username[0].toUpperCase() %></div>
+    <div class="profile-info">
+      <h2><%= profileUser.username %></h2>
+      <span class="role-badge role-<%= profileUser.role %>"><%= profileUser.role %></span>
+      <p class="profile-date">На платформе с <%= profileUser.created_at %></p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>О пользователе</h3>
+    <!-- VULN-002: Stored XSS — bio рендерится как HTML без экранирования -->
+    <div class="bio-content"><%- profileUser.bio || '<em>Био не заполнено</em>' %></div>
+  </div>
+
+  <div class="panel">
+    <h3>Публичные заметки</h3>
+    <% if (publicNotes.length === 0) { %>
+      <p class="muted">Публичных заметок нет</p>
+    <% } else { %>
+      <% publicNotes.forEach(note => { %>
+        <div class="note-card">
+          <h4><%= note.title %></h4>
+          <p><%= note.content %></p>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

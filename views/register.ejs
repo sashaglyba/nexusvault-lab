@@ -1,0 +1,32 @@
+<%- include('partials/head', { title, user: null }) %>
+
+<div class="auth-container">
+  <div class="auth-card">
+    <h2>◈ Регистрация</h2>
+    <% if (error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+    <form action="/register" method="POST" class="auth-form">
+      <div class="form-group">
+        <label for="username">Логин</label>
+        <input type="text" id="username" name="username" required minlength="3" placeholder="hacker01">
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required placeholder="you@lab.local">
+      </div>
+      <div class="form-group">
+        <label for="password">Пароль</label>
+        <input type="password" id="password" name="password" required minlength="3" placeholder="мин. 3 символа">
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Подтверждение</label>
+        <input type="password" id="confirm_password" name="confirm_password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Создать аккаунт</button>
+    </form>
+    <p class="auth-footer">Уже есть аккаунт? <a href="/login">Войти</a></p>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

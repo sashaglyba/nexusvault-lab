@@ -1,0 +1,70 @@
+<%- include('partials/head', { title, user }) %>
+
+<div class="dashboard">
+  <div class="dashboard-header">
+    <h2>◈ Личный кабинет</h2>
+    <div class="credits-display">
+      <span class="credits-label">Баланс:</span>
+      <span class="credits-value"><%= user.credits %> ₡</span>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="panel">
+      <h3>Профиль</h3>
+      <p><strong>Логин:</strong> <%= user.username %></p>
+      <p><strong>Email:</strong> <%= user.email %></p>
+      <p><strong>Роль:</strong> <span class="role-badge role-<%= user.role %>"><%= user.role %></span></p>
+      <p><strong>Регистрация:</strong> <%= user.created_at %></p>
+      <a href="/profile/<%= user.id %>" class="btn btn-sm btn-outline">Публичный профиль</a>
+    </div>
+
+    <div class="panel">
+      <h3>Био (публичное)</h3>
+      <form action="/profile/update" method="POST">
+        <textarea name="bio" rows="4" placeholder="Расскажите о себе..."><%= user.bio %></textarea>
+        <button type="submit" class="btn btn-sm btn-primary">Сохранить</button>
+      </form>
+    </div>
+
+    <div class="panel panel-wide">
+      <h3>Перевод кредитов</h3>
+      <form id="transfer-form" class="inline-form">
+        <input type="text" name="to_username" placeholder="Логин получателя" required>
+        <input type="number" name="amount" placeholder="Сумма" required>
+        <button type="submit" class="btn btn-sm btn-primary">Перевести</button>
+      </form>
+      <div id="transfer-result"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Мои заметки (<%= notes.length %>)</h3>
+      <ul class="note-list">
+        <% notes.forEach(note => { %>
+          <li>
+            <strong><%= note.title %></strong>
+            <% if (note.is_private) { %><span class="private-badge">🔒</span><% } %>
+            <p><%= note.content.substring(0, 80) %>...</p>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Последние переводы</h3>
+      <% if (transfers.length === 0) { %>
+        <p class="muted">Переводов пока нет</p>
+      <% } else { %>
+        <ul class="transfer-list">
+          <% transfers.forEach(t => { %>
+            <li>
+              <%= t.from_username %> → <%= t.to_username %>: <strong><%= t.amount %> ₡</strong>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

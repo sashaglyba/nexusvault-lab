@@ -1,0 +1,45 @@
+<%- include('partials/head', { title, user }) %>
+
+<div class="files-page">
+  <h2>◈ Файловый архив</h2>
+
+  <div class="panel">
+    <h3>Загрузить файл</h3>
+    <form id="upload-form" enctype="multipart/form-data">
+      <input type="file" name="file" id="file-input" required>
+      <button type="submit" class="btn btn-primary">Загрузить</button>
+    </form>
+    <div id="upload-result"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Мои файлы</h3>
+    <% if (files.length === 0) { %>
+      <p class="muted">Файлов пока нет</p>
+    <% } else { %>
+      <table class="data-table">
+        <thead>
+          <tr><th>Имя</th><th>Размер</th><th>Дата</th><th>Действия</th></tr>
+        </thead>
+        <tbody>
+          <% files.forEach(file => { %>
+            <tr>
+              <td><a href="/uploads/<%= file.filename %>"><%= file.original_name %></a></td>
+              <td><%= file.size %> байт</td>
+              <td><%= file.uploaded_at %></td>
+              <td>
+                <button class="btn btn-sm btn-outline scan-btn" data-filename="<%= file.filename %>">Сканировать</button>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+  <div id="scan-result" class="panel hidden">
+    <h3>Результат сканирования</h3>
+    <pre id="scan-output"></pre>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

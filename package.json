@@ -1,0 +1,27 @@
+{
+  "name": "nexusvault-lab",
+  "version": "1.0.0",
+  "description": "Личная кибер-лаборатория — образовательная платформа с уязвимостями для практики пентеста",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "init-db": "node db/init.js",
+    "exploit:sqli": "node exploits/sqli_poc.js",
+    "exploit:idor": "node exploits/idor_poc.js",
+    "exploit:jwt": "node exploits/jwt_forgery_poc.js"
+  },
+  "keywords": ["cybersecurity", "pentest", "education", "ctf"],
+  "author": "Cyber Lab Student",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "cookie-parser": "^1.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "uuid": "^11.0.5"
+  }
+}

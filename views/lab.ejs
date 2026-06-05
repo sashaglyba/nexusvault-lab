@@ -1,0 +1,94 @@
+<%- include('partials/head', { title, user: user || null }) %>
+
+<div class="lab-page">
+  <h2>◈ Лаборатория уязвимостей</h2>
+  <p class="lab-intro">
+    Эта страница — карта уязвимостей для самостоятельной практики.
+    Найди, эксплуатируй, задокументируй. Подсказки намеренно общие.
+  </p>
+
+  <div class="vuln-grid">
+    <div class="vuln-card severity-high">
+      <span class="vuln-id">VULN-001</span>
+      <h3>Brute Force / No Rate Limit</h3>
+      <p>Эндпоинт входа не ограничивает попытки. Пароли хранятся слабо.</p>
+      <span class="vuln-hint">→ /login</span>
+    </div>
+
+    <div class="vuln-card severity-critical">
+      <span class="vuln-id">VULN-002</span>
+      <h3>Stored XSS</h3>
+      <p>Пользовательский контент отображается без фильтрации.</p>
+      <span class="vuln-hint">→ /profile/update, /profile/:id</span>
+    </div>
+
+    <div class="vuln-card severity-critical">
+      <span class="vuln-id">VULN-003</span>
+      <h3>SQL Injection</h3>
+      <p>Поиск пользователей строит запрос из ввода.</p>
+      <span class="vuln-hint">→ GET /api/search?username=</span>
+    </div>
+
+    <div class="vuln-card severity-high">
+      <span class="vuln-id">VULN-004</span>
+      <h3>Weak Cryptography</h3>
+      <p>Пароли хешируются MD5 без соли. Секреты в коде.</p>
+      <span class="vuln-hint">→ config/secrets.js, db</span>
+    </div>
+
+    <div class="vuln-card severity-critical">
+      <span class="vuln-id">VULN-005</span>
+      <h3>JWT Forgery</h3>
+      <p>Слабый секрет JWT известен. Можно подделать токен.</p>
+      <span class="vuln-hint">→ Cookie: token</span>
+    </div>
+
+    <div class="vuln-card severity-high">
+      <span class="vuln-id">VULN-006</span>
+      <h3>IDOR</h3>
+      <p>API отдаёт чужие приватные заметки по ID.</p>
+      <span class="vuln-hint">→ GET /api/notes/:id</span>
+    </div>
+
+    <div class="vuln-card severity-high">
+      <span class="vuln-id">VULN-007</span>
+      <h3>Business Logic</h3>
+      <p>Перевод кредитов принимает отрицательные суммы.</p>
+      <span class="vuln-hint">→ POST /api/transfer</span>
+    </div>
+
+    <div class="vuln-card severity-critical">
+      <span class="vuln-id">VULN-008</span>
+      <h3>Session Issues</h3>
+      <p>Cookie без защиты, session fixation, httpOnly=false.</p>
+      <span class="vuln-hint">→ /login, cookies</span>
+    </div>
+
+    <div class="vuln-card severity-high">
+      <span class="vuln-id">VULN-009</span>
+      <h3>Unsafe File Upload</h3>
+      <p>Нет проверки типа файла, path traversal в имени.</p>
+      <span class="vuln-hint">→ POST /files/upload</span>
+    </div>
+
+    <div class="vuln-card severity-critical">
+      <span class="vuln-id">VULN-010</span>
+      <h3>Command Injection</h3>
+      <p>Имя файла попадает в shell-команду.</p>
+      <span class="vuln-hint">→ POST /files/scan</span>
+    </div>
+  </div>
+
+  <div class="panel lab-tools">
+    <h3>Инструменты для тестирования</h3>
+    <ul>
+      <li><strong>Burp Suite</strong> — перехват HTTP-запросов</li>
+      <li><strong>curl</strong> — ручные запросы к API</li>
+      <li><strong>jwt.io</strong> — анализ и подделка JWT</li>
+      <li><strong>hashcat / john</strong> — взлом MD5-хешей</li>
+      <li><strong>PoC-скрипты</strong> — папка <code>exploits/</code></li>
+    </ul>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

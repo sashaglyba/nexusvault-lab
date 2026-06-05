@@ -1,0 +1,64 @@
+<%- include('partials/head', { title, user: user || null }) %>
+
+<section class="hero">
+  <div class="hero-content">
+    <h1 class="glitch" data-text="NEXUSVAULT">NEXUSVAULT</h1>
+    <p class="hero-subtitle">Личная кибер-лаборатория для практики пентеста</p>
+    <p class="hero-desc">
+      Виртуальная платформа управления цифровыми активами.
+      Регистрация, торговля, переводы, файловый архив — всё как в настоящем продукте.
+      <br><span class="accent">Но с дырками. Намеренно.</span>
+    </p>
+    <div class="hero-actions">
+      <% if (user) { %>
+        <a href="/dashboard" class="btn btn-primary btn-lg">Открыть кабинет</a>
+        <a href="/lab" class="btn btn-outline btn-lg">К лаборатории</a>
+      <% } else { %>
+        <a href="/register" class="btn btn-primary btn-lg">Начать</a>
+        <a href="/login" class="btn btn-outline btn-lg">Войти</a>
+      <% } %>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-card">
+      <span class="stat-num">6+</span>
+      <span class="stat-label">Уязвимостей</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">4</span>
+      <span class="stat-label">Тест-аккаунта</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">∞</span>
+      <span class="stat-label">Попыток взлома</span>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <h2>Что внутри</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🔐</div>
+      <h3>Аутентификация</h3>
+      <p>JWT-токены, сессии, регистрация с валидацией</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💰</div>
+      <h3>Экономика</h3>
+      <p>Кредиты, переводы между пользователями, магазин</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📁</div>
+      <h3>Файлы</h3>
+      <p>Загрузка документов, сканирование, архив</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3>Заметки</h3>
+      <p>Приватные и публичные записи, API доступ</p>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>
