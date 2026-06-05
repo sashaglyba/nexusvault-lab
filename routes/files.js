@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { exec } = require('child_process');
+const { v4: uuidv4 } = require('uuid');
 const db = require('../db/database');
 const { requireAuth } = require('../middleware/auth');
 
@@ -13,18 +13,40 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-// VULN-010: Небезопасная загрузка файлов — нет проверки типа и расширения
+const ALLOWED_EXTENSIONS = ['.txt', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.doc', '.docx'];
+const ALLOWED_MIMES = [
+  'text/plain', 'application/pdf', 'image/png', 'image/jpeg',
+  'image/gif', 'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+];
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    // VULN-010: Path traversal — используем оригинальное имя без санитизации
-    cb(null, file.originalname);
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, uuidv4() + ext);
   }
 });
 
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
+function fileFilter(req, file, cb) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (!ALLOWED_EXTENSIONS.includes(ext) || !ALLOWED_MIMES.includes(file.mimetype)) {
+    return cb(new Error('Недопустимый тип файла'), false);
+  }
+  cb(null, true);
+}
+
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 2 * 1024 * 1024 }
+});
+
+function sanitizeFilename(filename) {
+  return path.basename(filename).replace(/[^a-zA-Z0-9._-]/g, '');
+}
 
 router.get('/files', requireAuth, (req, res) => {
   const files = db.prepare('SELECT * FROM files WHERE user_id = ? ORDER BY uploaded_at DESC')
@@ -34,7 +56,7 @@ router.get('/files', requireAuth, (req, res) => {
 
 router.post('/files/upload', requireAuth, upload.single('file'), (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: 'Файл не выбран' });
+    return res.status(400).json({ error: 'Файл не выбран или тип не допускается' });
   }
 
   db.prepare('INSERT INTO files (user_id, filename, original_name, size) VALUES (?, ?, ?, ?)')
@@ -43,38 +65,55 @@ router.post('/files/upload', requireAuth, upload.single('file'), (req, res) => {
   res.json({
     success: true,
     message: 'Файл загружен',
-    file: {
-      name: req.file.originalname,
-      path: `/uploads/${req.file.filename}`
-    }
+    file: { name: req.file.originalname }
   });
 });
 
-// VULN-011: Command Injection — пользовательский ввод в shell-команду
 router.post('/files/scan', requireAuth, (req, res) => {
-  const { filename } = req.body;
-  const filePath = path.join(uploadDir, filename);
+  const filename = sanitizeFilename(req.body.filename || '');
+  if (!filename) {
+    return res.status(400).json({ error: 'Некорректное имя файла' });
+  }
 
-  if (!fs.existsSync(filePath)) {
+  const fileRecord = db.prepare(
+    'SELECT * FROM files WHERE filename = ? AND user_id = ?'
+  ).get(filename, req.user.id);
+
+  if (!fileRecord) {
     return res.status(404).json({ error: 'Файл не найден' });
   }
 
-  // Опасно: filename попадает в shell
-  const command = process.platform === 'win32'
-    ? `powershell -Command "(Get-Item '${filePath}').Length"`
-    : `file '${filePath}'`;
+  const filePath = path.join(uploadDir, filename);
+  const resolvedPath = path.resolve(filePath);
+  const resolvedUploadDir = path.resolve(uploadDir);
 
-  exec(command, (error, stdout, stderr) => {
+  if (!resolvedPath.startsWith(resolvedUploadDir)) {
+    return res.status(403).json({ error: 'Доступ запрещён' });
+  }
+
+  try {
+    const stats = fs.statSync(resolvedPath);
     res.json({
-      success: !error,
-      output: stdout || stderr,
+      success: true,
+      output: `Файл: ${fileRecord.original_name}\nРазмер: ${stats.size} байт\nТип: ${path.extname(filename)}`,
       scanned: filename
     });
-  });
+  } catch (err) {
+    res.status(404).json({ error: 'Файл не найден на диске' });
+  }
 });
 
-router.get('/uploads/:filename', (req, res) => {
-  const filePath = path.join(uploadDir, req.params.filename);
+router.get('/uploads/:filename', requireAuth, (req, res) => {
+  const filename = sanitizeFilename(req.params.filename);
+  const fileRecord = db.prepare(
+    'SELECT * FROM files WHERE filename = ? AND user_id = ?'
+  ).get(filename, req.user.id);
+
+  if (!fileRecord) {
+    return res.status(403).send('Доступ запрещён');
+  }
+
+  const filePath = path.join(uploadDir, filename);
   if (fs.existsSync(filePath)) {
     res.sendFile(filePath);
   } else {

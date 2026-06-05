@@ -12,8 +12,7 @@
 
   <div class="panel">
     <h3>О пользователе</h3>
-    <!-- VULN-002: Stored XSS — bio рендерится как HTML без экранирования -->
-    <div class="bio-content"><%- profileUser.bio || '<em>Био не заполнено</em>' %></div>
+    <div class="bio-content"><%= profileUser.bio || 'Био не заполнено' %></div>
   </div>
 
   <div class="panel">

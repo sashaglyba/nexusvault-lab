@@ -4,46 +4,67 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// VULN-003: SQL Injection — конкатенация строк в запросе
-router.get('/search', (req, res) => {
-  const username = req.query.username || '';
+const MAX_TRANSFER = 10000;
 
-  try {
-    const query = `SELECT id, username, email, role, credits FROM users WHERE username LIKE '%${username}%'`;
-    const results = db.prepare(query).all();
-    res.json({ success: true, count: results.length, users: results });
-  } catch (err) {
-    res.json({ success: false, error: err.message });
+router.get('/search', (req, res) => {
+  const username = (req.query.username || '').replace(/[%_\\]/g, '');
+
+  if (username.length > 50) {
+    return res.status(400).json({ error: 'Слишком длинный запрос' });
   }
+
+  const results = db.prepare(
+    'SELECT id, username, email, role, credits FROM users WHERE username LIKE ?'
+  ).all('%' + username + '%');
+
+  res.json({ success: true, count: results.length, users: results });
 });
 
-// VULN-006: IDOR — нет проверки владельца заметки
 router.get('/notes/:id', requireAuth, (req, res) => {
-  const note = db.prepare('SELECT n.*, u.username FROM notes n JOIN users u ON n.user_id = u.id WHERE n.id = ?')
-    .get(req.params.id);
+  const noteId = parseInt(req.params.id, 10);
+  if (isNaN(noteId)) {
+    return res.status(400).json({ error: 'Некорректный ID' });
+  }
+
+  const note = db.prepare(
+    'SELECT n.*, u.username FROM notes n JOIN users u ON n.user_id = u.id WHERE n.id = ?'
+  ).get(noteId);
 
   if (!note) {
     return res.status(404).json({ error: 'Заметка не найдена' });
+  }
+
+  if (note.is_private && note.user_id !== req.user.id && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Доступ запрещён' });
   }
 
   res.json({ success: true, note });
 });
 
 router.get('/users/:id/balance', requireAuth, (req, res) => {
-  const user = db.prepare('SELECT id, username, credits FROM users WHERE id = ?').get(req.params.id);
+  const userId = parseInt(req.params.id, 10);
+
+  if (userId !== req.user.id && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Доступ запрещён' });
+  }
+
+  const user = db.prepare('SELECT id, username, credits FROM users WHERE id = ?').get(userId);
   if (!user) {
     return res.status(404).json({ error: 'Пользователь не найден' });
   }
   res.json({ success: true, user });
 });
 
-// VULN-007: Логическая ошибка — отрицательная сумма перевода
 router.post('/transfer', requireAuth, (req, res) => {
   const { to_username, amount } = req.body;
   const transferAmount = parseInt(amount, 10);
 
-  if (!to_username || isNaN(transferAmount)) {
-    return res.status(400).json({ error: 'Некорректные данные' });
+  if (!to_username || !Number.isInteger(transferAmount) || transferAmount <= 0) {
+    return res.status(400).json({ error: 'Сумма должна быть положительным целым числом' });
+  }
+
+  if (transferAmount > MAX_TRANSFER) {
+    return res.status(400).json({ error: `Максимальный перевод: ${MAX_TRANSFER} ₡` });
   }
 
   const sender = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
@@ -57,7 +78,6 @@ router.post('/transfer', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Нельзя переводить самому себе' });
   }
 
-  // Уязвимость: не проверяем, что amount > 0
   if (sender.credits < transferAmount) {
     return res.status(400).json({ error: 'Недостаточно кредитов' });
   }
