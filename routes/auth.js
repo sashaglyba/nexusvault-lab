@@ -1,21 +1,26 @@
 const express = require('express');
-const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const db = require('../db/database');
 const secrets = require('../config/secrets');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-function weakHash(password) {
-  return crypto.createHash('md5').update(password).digest('hex');
-}
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: 'Слишком много попыток. Подождите 15 минут.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
 
 router.get('/register', (req, res) => {
   res.render('register', { title: 'Регистрация', error: null });
 });
 
-router.post('/register', (req, res) => {
+router.post('/register', async (req, res) => {
   const { username, email, password, confirm_password } = req.body;
 
   if (!username || !email || !password) {
@@ -26,12 +31,12 @@ router.post('/register', (req, res) => {
     return res.render('register', { title: 'Регистрация', error: 'Пароли не совпадают' });
   }
 
-  if (password.length < 3) {
-    return res.render('register', { title: 'Регистрация', error: 'Пароль слишком короткий (мин. 3 символа)' });
+  if (password.length < 8) {
+    return res.render('register', { title: 'Регистрация', error: 'Пароль должен быть ≥ 8 символов' });
   }
 
   try {
-    const hash = weakHash(password);
+    const hash = await bcrypt.hash(password, 12);
     db.prepare('INSERT INTO users (username, email, password_hash, credits) VALUES (?, ?, ?, ?)')
       .run(username, email, hash, 1000);
 
@@ -52,40 +57,40 @@ router.get('/login', (req, res) => {
   });
 });
 
-// VULN-001: Нет rate limiting — можно брутфорсить пароли
-router.post('/login', (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const { username, password } = req.body;
-  const hash = weakHash(password);
 
-  const user = db.prepare('SELECT * FROM users WHERE username = ? AND password_hash = ?')
-    .get(username, hash);
+  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
 
-  if (!user) {
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     return res.render('login', { title: 'Вход', error: 'Неверный логин или пароль', success: null });
   }
 
-  // VULN-008: Session fixation — принимаем session ID от клиента
-  const sessionId = req.body.session_id || req.sessionID;
+  req.session.regenerate((err) => {
+    if (err) {
+      return res.render('login', { title: 'Вход', error: 'Ошибка сессии', success: null });
+    }
 
-  const token = jwt.sign(
-    { id: user.id, username: user.username, role: user.role, email: user.email },
-    secrets.JWT_SECRET,
-    { expiresIn: '24h' }
-  );
+    const token = jwt.sign(
+      { id: user.id, username: user.username, role: user.role, email: user.email },
+      secrets.JWT_SECRET,
+      { expiresIn: '1h', algorithm: 'HS256' }
+    );
 
-  res.cookie('token', token, {
-    httpOnly: false,
-    secure: false,
-    sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 60 * 60 * 1000
+    });
+
+    res.redirect('/dashboard');
   });
-
-  res.cookie('session_id', sessionId, { httpOnly: false });
-  res.redirect('/dashboard');
 });
 
 router.post('/logout', requireAuth, (req, res) => {
   res.clearCookie('token');
+  req.session.destroy();
   res.redirect('/');
 });
 

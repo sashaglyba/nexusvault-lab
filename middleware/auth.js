@@ -19,8 +19,7 @@ function requireAuth(req, res, next) {
   }
 
   try {
-    // VULN-005: Слабый секрет JWT, алгоритм не проверяется строго
-    const decoded = jwt.verify(token, secrets.JWT_SECRET, { algorithms: ['HS256', 'none'] });
+    const decoded = jwt.verify(token, secrets.JWT_SECRET, { algorithms: ['HS256'] });
     req.user = decoded;
     next();
   } catch (err) {
@@ -32,7 +31,7 @@ function optionalAuth(req, res, next) {
   const token = getTokenFromRequest(req);
   if (token) {
     try {
-      const decoded = jwt.verify(token, secrets.JWT_SECRET, { algorithms: ['HS256', 'none'] });
+      const decoded = jwt.verify(token, secrets.JWT_SECRET, { algorithms: ['HS256'] });
       req.user = decoded;
     } catch (err) {
       req.user = null;

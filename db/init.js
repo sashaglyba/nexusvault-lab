@@ -1,5 +1,5 @@
 const Database = require('better-sqlite3');
-const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const path = require('path');
 
 const dbPath = path.join(__dirname, 'nexusvault.db');
@@ -74,47 +74,60 @@ db.exec(`
   );
 `);
 
-// VULN-004: MD5 без соли для хеширования паролей
-function weakHash(password) {
-  return crypto.createHash('md5').update(password).digest('hex');
+async function hashPassword(password) {
+  return bcrypt.hash(password, 12);
 }
 
-const insertUser = db.prepare(`
-  INSERT INTO users (username, email, password_hash, role, credits, bio)
-  VALUES (?, ?, ?, ?, ?, ?)
-`);
+async function seed() {
+  const insertUser = db.prepare(`
+    INSERT INTO users (username, email, password_hash, role, credits, bio)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
 
-insertUser.run('admin', 'admin@nexusvault.local', weakHash('admin123'), 'admin', 99999, 'Системный администратор NexusVault');
-insertUser.run('alice', 'alice@nexusvault.local', weakHash('password123'), 'user', 5000, 'Исследователь кибербезопасности');
-insertUser.run('bob', 'bob@nexusvault.local', weakHash('qwerty'), 'user', 2500, 'Торговец цифровыми артефактами');
-insertUser.run('eve', 'eve@nexusvault.local', weakHash('secret'), 'user', 100, 'Конкурент в тени');
+  const users = [
+    ['admin', 'admin@nexusvault.local', await hashPassword('admin123'), 'admin', 99999, 'Системный администратор NexusVault'],
+    ['alice', 'alice@nexusvault.local', await hashPassword('password123'), 'user', 5000, 'Исследователь кибербезопасности'],
+    ['bob', 'bob@nexusvault.local', await hashPassword('qwerty'), 'user', 2500, 'Торговец цифровыми артефактами'],
+    ['eve', 'eve@nexusvault.local', await hashPassword('secret'), 'user', 100, 'Конкурент в тени']
+  ];
 
-const insertNote = db.prepare(`
-  INSERT INTO notes (user_id, title, content, is_private)
-  VALUES (?, ?, ?, ?)
-`);
+  for (const u of users) {
+    insertUser.run(...u);
+  }
 
-insertNote.run(1, 'Секретный ключ API', 'ADMIN_API_KEY: sk_live_nexus_admin_2024 — НЕ РАСПРОСТРАНЯТЬ!', 1);
-insertNote.run(2, 'План атаки', 'Проверить SQL injection в поиске пользователей', 1);
-insertNote.run(2, 'Публичный блог', 'Добро пожаловать в NexusVault!', 0);
-insertNote.run(3, 'Финансы', 'Баланс: 2500 кредитов. Пароль от сейфа: bob2024', 1);
-insertNote.run(4, 'Шпионаж', 'Украсть токен alice через XSS', 1);
+  const insertNote = db.prepare(`
+    INSERT INTO notes (user_id, title, content, is_private)
+    VALUES (?, ?, ?, ?)
+  `);
 
-const insertShop = db.prepare(`
-  INSERT INTO shop_items (name, description, price, stock)
-  VALUES (?, ?, ?, ?)
-`);
+  insertNote.run(1, 'Секретный ключ API', 'Ключ хранится в переменных окружения — НЕ в коде!', 1);
+  insertNote.run(2, 'План атаки', 'Все уязвимости исправлены в этой ветке', 1);
+  insertNote.run(2, 'Публичный блог', 'Добро пожаловать в NexusVault!', 0);
+  insertNote.run(3, 'Финансы', 'Баланс: 2500 кредитов.', 1);
+  insertNote.run(4, 'Обучение', 'Пройди мини-игры на /games', 1);
 
-insertShop.run('Firewall Shield', 'Защита от базовых атак', 500, 50);
-insertShop.run('SQL Scanner Pro', 'Инструмент для поиска инъекций', 1200, 20);
-insertShop.run('Zero-Day Exploit', 'Легендарный эксплойт', 5000, 3);
-insertShop.run('Crypto Key', 'Ключ шифрования данных', 800, 30);
+  const insertShop = db.prepare(`
+    INSERT INTO shop_items (name, description, price, stock)
+    VALUES (?, ?, ?, ?)
+  `);
 
-console.log('✓ База данных инициализирована: ' + dbPath);
-console.log('  Тестовые аккаунты:');
-console.log('    admin / admin123 (роль: admin)');
-console.log('    alice / password123');
-console.log('    bob / qwerty');
-console.log('    eve / secret');
+  insertShop.run('Firewall Shield', 'Защита от базовых атак', 500, 50);
+  insertShop.run('SQL Scanner Pro', 'Инструмент для поиска инъекций', 1200, 20);
+  insertShop.run('Zero-Day Exploit', 'Легендарный эксплойт', 5000, 3);
+  insertShop.run('Crypto Key', 'Ключ шифрования данных', 800, 30);
 
-db.close();
+  console.log('✓ База данных инициализирована (FIXED): ' + dbPath);
+  console.log('  Пароли хешируются bcrypt (cost 12)');
+  console.log('  Тестовые аккаунты:');
+  console.log('    admin / admin123');
+  console.log('    alice / password123');
+  console.log('    bob / qwerty');
+  console.log('    eve / secret');
+
+  db.close();
+}
+
+seed().catch(err => {
+  console.error(err);
+  process.exit(1);
+});
